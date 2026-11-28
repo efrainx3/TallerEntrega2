@@ -1,0 +1,8 @@
+bin/
+obj/
+artefactos/
+evidencias/salida/
+.terraform/
+*.tfstate*
+tfplan
+/.vs/NutriVia.Serverless.slnx/FileContentIndex
