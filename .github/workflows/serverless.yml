@@ -1,0 +1,59 @@
+# Etapa "build" del pipeline de la Entrega 1, ampliada para el código .NET.
+# Flujo completo: build (.NET) -> validate -> plan -> revisión PR -> apply dev -> apply prod (aprobación)
+name: serverless-diario
+
+on:
+  pull_request:
+    paths: ["src/**", "tests/**", "infra/**"]
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write       # federación OIDC con AWS (sin claves de larga duración)
+  contents: read
+  pull-requests: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Compilar, probar y empaquetar
+        run: ./build.sh
+      - name: Publicar resultados de pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pruebas
+          path: artefactos/pruebas
+      - name: Publicar paquete Lambda
+        uses: actions/upload-artifact@v4
+        with:
+          name: paquete-lambda
+          path: artefactos/nutrivia-diario.zip
+
+  # Las etapas validate/plan/apply son las del workflow terraform.yml de la Entrega 1;
+  # solo se agrega la descarga del paquete antes de "terraform plan".
+  plan-dev:
+    needs: build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/environments/dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: paquete-lambda
+          path: artefactos
+      - uses: hashicorp/setup-terraform@v3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.PLAN_ROLE_DEV }}   # rol de solo lectura
+          aws-region: us-east-1
+      - run: terraform init -input=false
+      - run: terraform validate
+      - run: terraform plan -input=false -out=tfplan -var="diario_lambda_package=${{ github.workspace }}/artefactos/nutrivia-diario.zip"

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NutriVia.Diario.Dominio/NutriVia.Diario.Dominio.csproj" />
+    <Project Path="src/NutriVia.Diario.Funciones/NutriVia.Diario.Funciones.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NutriVia.Diario.Pruebas/NutriVia.Diario.Pruebas.csproj" />
+  </Folder>
+</Solution>

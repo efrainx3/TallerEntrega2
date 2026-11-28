@@ -1,0 +1,30 @@
+digraph G {
+  graph [rankdir=TB, fontname="Inter", fontsize=12, nodesep=0.35, ranksep=0.4, pad=0.25];
+  node  [shape=box, style="rounded,filled", fontname="Inter", fontsize=10.5, color="#5b6b7a", fillcolor="white", margin="0.12,0.07"];
+  edge  [fontname="Inter", fontsize=9.5, color="#5b6b7a", fontcolor="#33414e", arrowsize=0.7];
+
+  msg  [label="Mensaje recibido del lote (SQS)"];
+  proc [label="Procesar mensaje\n(lectura, estimación, transacción, alerta)"];
+  ok   [label="Éxito o duplicado detectado\n→ se confirma (se borra de la cola)", fillcolor="#e7f4ea", color="#2e7d32"];
+  cls  [label="¿Tipo de error?", shape=diamond, style="filled", fillcolor="white", margin="0.05,0.05"];
+  perm [label="Permanente\nJSON inválido · evento desconocido ·\ncomida inexistente"];
+  dlqd [label="Se escribe en la DLQ con 'motivo'\ny se confirma: no gasta reintentos", fillcolor="#fdecea", color="#b3261e"];
+  tran [label="Transitorio\nthrottling · conflicto · 5xx · red · timeout"];
+  bif  [label="Se devuelve en batchItemFailures:\nsolo ESE mensaje vuelve a la cola"];
+  vis  [label="Reaparece tras 180 s\n(visibility timeout)"];
+  cnt  [label="¿Recibido 5 veces?", shape=diamond, style="filled", fillcolor="white", margin="0.05,0.05"];
+  dlqa [label="SQS lo mueve a la DLQ\n(redrive automático)", fillcolor="#fdecea", color="#b3261e"];
+  alarm[label="Alarma: DLQ > 0 mensajes\n→ SNS → equipo de guardia\n→ corregir y reprocesar (redrive)", fillcolor="#fff4e0", color="#b26a00"];
+
+  msg -> proc;
+  proc -> ok [label=" sin error"];
+  proc -> cls [label=" excepción"];
+  cls -> perm [label=" permanente"];
+  cls -> tran [label=" transitorio\n o desconocido"];
+  perm -> dlqd;
+  tran -> bif -> vis -> cnt;
+  cnt -> proc [label=" no: reintento", style=dashed];
+  cnt -> dlqa [label=" sí"];
+  dlqd -> alarm; dlqa -> alarm;
+  {rank=same; perm; tran;}
+}

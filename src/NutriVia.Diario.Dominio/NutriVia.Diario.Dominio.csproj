@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Núcleo de dominio del diario de alimentos.
+    No depende de AWS: contiene reglas de negocio puras (validación, estimación
+    nutricional, adherencia, huella de idempotencia). Esto permite probarlo sin
+    nube y reduce el acoplamiento al proveedor (ver reflexión sobre vendor lock-in).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>NutriVia.Diario.Dominio</RootNamespace>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,69 @@
+digraph G {
+  graph [rankdir=TB, fontname="Inter", fontsize=13, nodesep=0.35, ranksep=0.45, pad=0.25, bgcolor="white", newrank=true, compound=true];
+  node  [shape=box, style="rounded,filled", fontname="Inter", fontsize=11, color="#5b6b7a", fillcolor="white", penwidth=1.1, margin="0.14,0.07"];
+  edge  [fontname="Inter", fontsize=9.5, color="#5b6b7a", fontcolor="#33414e", arrowsize=0.7, penwidth=1.0];
+
+  movil [label="Pacientes\n(app móvil)", shape=box, style="rounded", color="#33414e"];
+  web   [label="Nutricionistas y médicos\n(web)", shape=box, style="rounded", color="#33414e"];
+
+  subgraph cluster_nuevo {
+    label="Entrega 2 · flujo serverless (nuevo)"; labeljust=l; fontsize=13; fontcolor="#0b4f8a";
+    style="rounded,filled"; fillcolor="#eef5fc"; color="#0b4f8a"; penwidth=1.4;
+
+    waf   [label="AWS WAF regional\nlímite por IP y por token", fillcolor="#dbe9f7", color="#0b4f8a"];
+    api   [label="API Gateway REST\nautorizador Cognito · JSON Schema\nthrottling por etapa y método", fillcolor="#dbe9f7", color="#0b4f8a", penwidth=1.8];
+    reg   [label="λ registrar\nPOST /v1/comidas"];
+    con   [label="λ consultar\nGET /v1/comidas"];
+    url   [label="λ url-foto\nPOST /v1/comidas/fotos"];
+    ddb   [label="DynamoDB · tabla diario\nbajo demanda · KMS · PITR · TTL", shape=cylinder, style="filled", fillcolor="#dbe9f7", color="#0b4f8a"];
+    pipe  [label="EventBridge Pipe\nfiltra INSERT de COMIDA\ny transforma a evento v1"];
+    sqs   [label="SQS comidas\nvisibilidad 180 s · 5 intentos", shape=box];
+    dlq   [label="DLQ comidas\n(14 días)", style="rounded,filled", fillcolor="#fdecea", color="#b3261e"];
+    proc  [label="λ procesar\nlotes de 10 · máx. 10 concurrentes", penwidth=1.8, color="#0b4f8a"];
+    bus   [label="EventBridge bus\nnutrivia-eventos + archivo 30 días"];
+    sec   [label="Secrets Manager\nclave API de nutrición"];
+  }
+
+  subgraph cluster_previo {
+    label="Entrega 1 · infraestructura existente (VPC, dos zonas)"; labeljust=l; fontsize=13; fontcolor="#4a4a4a";
+    style="rounded,filled"; fillcolor="#f4f4f2"; color="#8a8a86"; penwidth=1.2;
+
+    cog   [label="Cognito\nuser pool y grupos"];
+    cf    [label="CloudFront + WAF\n→ ALB"];
+    ecs   [label="API clínica\nECS Fargate"];
+    rds   [label="RDS PostgreSQL\nMulti-AZ", shape=cylinder, style="filled"];
+    s3    [label="S3 documentos\n(KMS)", shape=cylinder, style="filled"];
+    jobs  [label="SQS trabajos"];
+    wrk   [label="Worker ECS\nnotificaciones"];
+    nota  [label="Transversal a ambos bloques:\nKMS (llave de datos), CloudWatch,\nX-Ray y SNS de alarmas", shape=note, style="filled", fillcolor="white", fontsize=10, color="#8a8a86"];
+  }
+
+  movil -> waf  [label=" 1 HTTPS + ID token"];
+  waf -> api;
+  api -> cog    [label=" 2 valida token", style=dashed, constraint=false];
+  api -> reg    [label=" 3"];
+  api -> con;
+  api -> url;
+  reg -> ddb    [label=" 4 transacción\n comida + idempotencia"];
+  con -> ddb    [label=" lee", style=dashed];
+  url -> s3     [label=" URL prefirmada;\n la app sube la foto directo", style=dashed];
+  ddb -> pipe   [label=" 5 stream"];
+  pipe -> sqs   [label=" 6 ComidaRegistrada"];
+  sqs -> proc   [label=" 7 sondeo por lotes"];
+  sqs -> dlq    [label=" tras 5 fallos", color="#b3261e", fontcolor="#b3261e"];
+  proc -> dlq   [label=" error permanente", color="#b3261e", fontcolor="#b3261e"];
+  proc -> ddb   [label=" 8 PROCESADA\n + resumen", constraint=false];
+  proc -> sec   [label=" lee con caché", style=dashed];
+  proc -> bus   [label=" 9 AlertaAdherencia"];
+  bus -> jobs   [label=" 10 regla", penwidth=1.6, color="#0b4f8a"];
+  jobs -> wrk;
+  web -> cf;
+  cf -> ecs;
+  ecs -> rds;
+  ecs -> ddb    [label=" lee diario por\n endpoint gateway", style=dashed, constraint=false];
+
+  {rank=same; movil; web;}
+  {rank=same; cog; cf;}
+  cog -> cf [style=invis];
+  {rank=same; reg; con; url;}
+}

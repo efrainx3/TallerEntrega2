@@ -1,0 +1,31 @@
+digraph G {
+  graph [rankdir=TB, fontname="Inter", fontsize=12, nodesep=0.6, ranksep=0.3, pad=0.25, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Inter", fontsize=10.5, color="#5b6b7a", fillcolor="white", margin="0.12,0.07", width=2.3];
+  edge  [fontname="Inter", fontsize=9, color="#5b6b7a", fontcolor="#33414e", arrowsize=0.7];
+
+  subgraph cluster_sync {
+    label="Síncrono: el paciente espera\n(objetivo p95 < 300 ms)"; labeljust=c; fontcolor="#0b4f8a";
+    style="rounded,filled"; fillcolor="#eef5fc"; color="#0b4f8a";
+    a1 [label="1. App envía POST\ncon Idempotency-Key"];
+    a2 [label="2. WAF y API Gateway\ntoken, esquema, límites"];
+    a3 [label="3. λ registrar\nvalida reglas de negocio"];
+    a4 [label="4. Transacción DynamoDB\ncomida PENDIENTE +\nregistro de idempotencia"];
+    a5 [label="5. 201 Created\ncomidaId, estado PENDIENTE", fillcolor="#dbe9f7", color="#0b4f8a"];
+    a1 -> a2 -> a3 -> a4 -> a5;
+  }
+
+  subgraph cluster_async {
+    label="Asíncrono: el paciente no espera\n(objetivo p95 < 60 s)"; labeljust=c; fontcolor="#4a4a4a";
+    style="rounded,filled"; fillcolor="#f4f4f2"; color="#8a8a86";
+    b1 [label="6. La misma escritura del paso 4\nemite un INSERT en el stream;\nel Pipe lo filtra y transforma"];
+    b2 [label="7. Evento\nComidaRegistrada v1\nen SQS comidas"];
+    b3 [label="8. λ procesar\nlee la comida completa\n(claim check)"];
+    b4 [label="9. Transacción:\nPROCESADA si PENDIENTE\n+ suma al resumen"];
+    b5 [label="10. ¿Supera meta?\nreclama alerta del día\n(escritura condicional)", shape=box];
+    b6 [label="11. AlertaAdherencia\n→ bus → cola trabajos\n→ worker ECS", fillcolor="#dbe9f7", color="#0b4f8a"];
+    b1 -> b2 -> b3 -> b4 -> b5 -> b6;
+  }
+
+  {rank=same; a1; b1;}
+  {rank=same; a4; b4;}
+}
