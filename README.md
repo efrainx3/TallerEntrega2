@@ -31,22 +31,6 @@ App móvil ──HTTPS──> WAF ──> API Gateway (REST, Cognito) ──> La
 - .NET SDK 10.0, Terraform >= 1.10, AWS CLI v2, `jq`, `uuidgen`.
 - El repositorio `nutrivia-infra` de la Entrega 1 con sus módulos aplicados en dev.
 
-## Integración con el repositorio de la Entrega 1
-
-1. Copiar `infra/modules/serverless-diario` a `modules/` y `infra/environments/dev/diario.tf` a `environments/dev/`.
-2. Verificar que los módulos de la Entrega 1 exponen estas salidas (agregarlas si faltan):
-   - `security.data_kms_key_arn`
-   - `storage.documents_bucket_name`, `storage.documents_bucket_arn`, `storage.jobs_queue_arn`, `storage.jobs_queue_url`
-   - `identity.user_pool_arn`
-   - `compute.api_task_role_name`
-   - `network.vpc_id`, `network.app_route_table_ids`
-   - `observability.alarm_topic_arn`
-3. La llave KMS de datos debe permitir `kms:Decrypt`/`kms:GenerateDataKey` a los roles nuevos
-   (si su política delega en IAM con `arn:aws:iam::<cuenta>:root`, no hay que cambiar nada).
-4. Si la cola de trabajos usa una llave KMS propia, su política debe permitir a `events.amazonaws.com`
-   `kms:GenerateDataKey` y `kms:Decrypt` (EventBridge escribe en ella).
-5. Si la cuenta ya tiene configurado el rol de logs de API Gateway, usar `manage_apigw_account_role = false`.
-
 ## Compilar, desplegar y probar
 
 ```bash
