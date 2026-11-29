@@ -19,5 +19,11 @@ dotnet publish src/NutriVia.Diario.Funciones/NutriVia.Diario.Funciones.csproj \
   -c Release -r linux-arm64 --self-contained false -o artefactos/publicar
 
 echo "==> Empaquetado"
-(cd artefactos/publicar && zip -qr ../nutrivia-diario.zip .)
+if command -v zip >/dev/null 2>&1; then
+  (cd artefactos/publicar && zip -qr ../nutrivia-diario.zip .)
+else
+  # Windows (Git Bash) no trae zip: el bsdtar de Windows genera el .zip con -a.
+  # Ruta explícita: el tar.exe de Git Bash es GNU tar, que ignora -a y crea un .tar.
+  (cd artefactos/publicar && "${SYSTEMROOT:-C:/Windows}/System32/tar.exe" -a -c -f ../nutrivia-diario.zip *)
+fi
 ls -lh artefactos/nutrivia-diario.zip

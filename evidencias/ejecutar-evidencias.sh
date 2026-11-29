@@ -19,8 +19,10 @@ set -euo pipefail
 : "${API_URL:?}" "${CLIENT_ID:?}" "${USUARIO_PRUEBA:?}" "${TABLA:?}" "${COLA_COMIDAS_URL:?}" "${DLQ_COMIDAS_URL:?}" "${FN_PROCESAR:?}"
 
 SALIDA="$(dirname "$0")/salida"; mkdir -p "$SALIDA"
-HOY=$(TZ=America/Bogota date +%F)
-AHORA=$(TZ=America/Bogota date +%FT%T-05:00)
+# Hora de Bogotá (UTC-5 fijo, sin horario de verano). Se calcula desde UTC porque
+# en Git Bash (Windows) date ignora TZ=America/Bogota y devuelve la hora UTC.
+HOY=$(date -u -d '-5 hours' +%F)
+AHORA=$(date -u -d '-5 hours' +%FT%T-05:00)
 
 registrar() { # $1 = archivo de salida, $2 = clave, $3 = cuerpo
   curl -s -i -X POST "$API_URL/v1/comidas" -H "Authorization: $TOKEN" -H "Content-Type: application/json" \

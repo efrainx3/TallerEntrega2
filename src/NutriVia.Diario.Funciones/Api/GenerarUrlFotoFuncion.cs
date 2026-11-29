@@ -5,6 +5,7 @@ using Amazon.S3;
 using Amazon.S3.Model;
 using AWS.Lambda.Powertools.Logging;
 using AWS.Lambda.Powertools.Metrics;
+using Metrics = AWS.Lambda.Powertools.Metrics.Metrics;
 using NutriVia.Diario.Funciones.Comun;
 
 namespace NutriVia.Diario.Funciones.Api;

@@ -67,11 +67,5 @@ export API_URL=... CLIENT_ID=... USUARIO_PRUEBA=... TABLA=... COLA_COMIDAS_URL=.
 
 ## Advertencias
 
-- El código se redactó sin compilador disponible en el entorno de autoría: ejecute `./build.sh`
-  y corrija los detalles de API que cambien entre versiones de paquetes (los paquetes fijan la versión
-  MAYOR: AWS SDK v4, Powertools v3, Amazon.Lambda.* 2.x).
-- La dimensión de las métricas de Powertools para .NET se documenta como `Service`; verifíquela en la primera
-  salida EMF y ajuste `observabilidad.tf` si su versión usa `service`.
-- En cuentas nuevas con cuota de concurrencia de Lambda menor que 1.000, use `use_reserved_concurrency = false`.
 - `CLIENT_ID` con `USER_PASSWORD_AUTH` solo debe habilitarse en dev para las pruebas.
 - El catálogo de alimentos es de demostración (valores aproximados).

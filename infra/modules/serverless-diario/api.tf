@@ -163,17 +163,17 @@ resource "aws_api_gateway_stage" "diario" {
   access_log_settings {
     destination_arn = aws_cloudwatch_log_group.api_acceso.arn
     format = jsonencode({
-      requestId          = "$context.requestId"
-      xrayTraceId        = "$context.xrayTraceId"
-      ip                 = "$context.identity.sourceIp"
-      usuario            = "$context.authorizer.claims.sub"
-      metodo             = "$context.httpMethod"
-      ruta               = "$context.resourcePath"
-      estado             = "$context.status"
-      latenciaMs         = "$context.responseLatency"
+      requestId           = "$context.requestId"
+      xrayTraceId         = "$context.xrayTraceId"
+      ip                  = "$context.identity.sourceIp"
+      usuario             = "$context.authorizer.claims.sub"
+      metodo              = "$context.httpMethod"
+      ruta                = "$context.resourcePath"
+      estado              = "$context.status"
+      latenciaMs          = "$context.responseLatency"
       latenciaIntegracion = "$context.integrationLatency"
-      waf                = "$context.wafResponseCode"
-      error              = "$context.error.message"
+      waf                 = "$context.wafResponseCode"
+      error               = "$context.error.message"
     })
   }
 

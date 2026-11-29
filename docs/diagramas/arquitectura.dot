@@ -7,7 +7,7 @@ digraph G {
   web   [label="Nutricionistas y médicos\n(web)", shape=box, style="rounded", color="#33414e"];
 
   subgraph cluster_nuevo {
-    label="Entrega 2 · flujo serverless (nuevo)"; labeljust=l; fontsize=13; fontcolor="#0b4f8a";
+    label="Flujo serverless (nuevo)"; labeljust=l; fontsize=13; fontcolor="#0b4f8a";
     style="rounded,filled"; fillcolor="#eef5fc"; color="#0b4f8a"; penwidth=1.4;
 
     waf   [label="AWS WAF regional\nlímite por IP y por token", fillcolor="#dbe9f7", color="#0b4f8a"];
@@ -25,7 +25,7 @@ digraph G {
   }
 
   subgraph cluster_previo {
-    label="Entrega 1 · infraestructura existente (VPC, dos zonas)"; labeljust=l; fontsize=13; fontcolor="#4a4a4a";
+    label="Infraestructura existente (VPC, dos zonas)"; labeljust=l; fontsize=13; fontcolor="#4a4a4a";
     style="rounded,filled"; fillcolor="#f4f4f2"; color="#8a8a86"; penwidth=1.2;
 
     cog   [label="Cognito\nuser pool y grupos"];

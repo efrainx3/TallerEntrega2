@@ -70,8 +70,8 @@ resource "aws_lambda_function" "fn" {
   filename         = var.lambda_package_path
   source_code_hash = filebase64sha256(var.lambda_package_path)
 
-  memory_size                    = each.value.memory
-  timeout                        = each.value.timeout
+  memory_size = each.value.memory
+  timeout     = each.value.timeout
   # -1 = sin reserva (cuentas nuevas con cuota de concurrencia reducida; ver variable).
   reserved_concurrent_executions = var.use_reserved_concurrency ? each.value.reserved : -1
 

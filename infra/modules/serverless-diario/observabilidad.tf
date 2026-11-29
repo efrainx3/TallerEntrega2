@@ -142,10 +142,10 @@ resource "aws_cloudwatch_dashboard" "diario" {
       {
         type = "metric", x = 0, y = 0, width = 12, height = 6
         properties = {
-          title   = "API: peticiones, 4xx y 5xx"
-          region  = data.aws_region.actual.region
-          stat    = "Sum"
-          period  = 60
+          title  = "API: peticiones, 4xx y 5xx"
+          region = data.aws_region.actual.region
+          stat   = "Sum"
+          period = 60
           metrics = [
             ["AWS/ApiGateway", "Count", "ApiName", local.api_dims.ApiName, "Stage", local.api_dims.Stage],
             [".", "4XXError", ".", ".", ".", "."],
@@ -156,9 +156,9 @@ resource "aws_cloudwatch_dashboard" "diario" {
       {
         type = "metric", x = 12, y = 0, width = 12, height = 6
         properties = {
-          title   = "API: latencia p50 / p95 / p99 (ms)"
-          region  = data.aws_region.actual.region
-          period  = 60
+          title  = "API: latencia p50 / p95 / p99 (ms)"
+          region = data.aws_region.actual.region
+          period = 60
           metrics = [
             ["AWS/ApiGateway", "Latency", "ApiName", local.api_dims.ApiName, "Stage", local.api_dims.Stage, { stat = "p50" }],
             ["...", { stat = "p95" }],
@@ -169,10 +169,10 @@ resource "aws_cloudwatch_dashboard" "diario" {
       {
         type = "metric", x = 0, y = 6, width = 12, height = 6
         properties = {
-          title   = "Flujo de eventos: registradas vs procesadas"
-          region  = data.aws_region.actual.region
-          stat    = "Sum"
-          period  = 300
+          title  = "Flujo de eventos: registradas vs procesadas"
+          region = data.aws_region.actual.region
+          stat   = "Sum"
+          period = 300
           metrics = [
             ["NutriVia/Diario", "ComidasRegistradas", "Service", local.functions.registrar.service],
             ["NutriVia/Diario", "ComidasProcesadas", "Service", local.functions.procesar.service],
@@ -184,10 +184,10 @@ resource "aws_cloudwatch_dashboard" "diario" {
       {
         type = "metric", x = 12, y = 6, width = 12, height = 6
         properties = {
-          title   = "Cola: antigüedad del mensaje más viejo (s) y DLQ"
-          region  = data.aws_region.actual.region
-          stat    = "Maximum"
-          period  = 60
+          title  = "Cola: antigüedad del mensaje más viejo (s) y DLQ"
+          region = data.aws_region.actual.region
+          stat   = "Maximum"
+          period = 60
           metrics = [
             ["AWS/SQS", "ApproximateAgeOfOldestMessage", "QueueName", aws_sqs_queue.comidas.name],
             ["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", aws_sqs_queue.comidas_dlq.name],
