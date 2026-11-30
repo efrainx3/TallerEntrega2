@@ -104,13 +104,18 @@ resource "aws_lambda_function" "fn" {
   depends_on = [aws_iam_role_policy.fn]
 }
 
-# Alias estable: API Gateway y SQS invocan "vivo", que apunta a la última versión publicada.
-# Permite revertir apuntando el alias a la versión anterior, sin redesplegar.
+# Alias estable: API Gateway y SQS invocan "vivo". Terraform lo crea apuntando a la
+# primera versión; desde entonces lo mueve CodeDeploy (canary, ver despliegue.tf), que
+# reparte el tráfico entre la versión vigente y la nueva y revierte si saltan alarmas.
 resource "aws_lambda_alias" "vivo" {
   for_each         = local.functions
   name             = "vivo"
   function_name    = aws_lambda_function.fn[each.key].function_name
   function_version = aws_lambda_function.fn[each.key].version
+
+  lifecycle {
+    ignore_changes = [function_version, routing_config]
+  }
 }
 
 # Trigger del consumidor: Lambda sondea la cola y entrega lotes.

@@ -1,0 +1,8 @@
+# Escaneo de secretos del pipeline (gitleaks). Usa las reglas por defecto y excluye
+# archivos binarios de Visual Studio que no contienen código.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Archivos binarios del IDE"
+paths = ['''^\.vs/''']

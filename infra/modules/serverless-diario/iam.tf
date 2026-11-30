@@ -86,9 +86,10 @@ data "aws_iam_policy_document" "lambda_trust" {
 }
 
 resource "aws_iam_role" "fn" {
-  for_each           = local.functions
-  name               = "${var.name}-fn-${replace(each.key, "_", "-")}"
-  assume_role_policy = data.aws_iam_policy_document.lambda_trust.json
+  for_each             = local.functions
+  name                 = "${var.name}-fn-${replace(each.key, "_", "-")}"
+  permissions_boundary = var.permissions_boundary_arn
+  assume_role_policy   = data.aws_iam_policy_document.lambda_trust.json
 }
 
 data "aws_iam_policy_document" "fn" {
@@ -146,8 +147,9 @@ data "aws_iam_policy_document" "pipe_trust" {
 }
 
 resource "aws_iam_role" "pipe" {
-  name               = "${var.name}-pipe-comidas"
-  assume_role_policy = data.aws_iam_policy_document.pipe_trust.json
+  name                 = "${var.name}-pipe-comidas"
+  permissions_boundary = var.permissions_boundary_arn
+  assume_role_policy   = data.aws_iam_policy_document.pipe_trust.json
 }
 
 data "aws_iam_policy_document" "pipe" {

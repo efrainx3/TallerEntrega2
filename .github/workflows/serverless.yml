@@ -1,59 +1,306 @@
-# Etapa "build" del pipeline de la Entrega 1, ampliada para el código .NET.
-# Flujo completo: build (.NET) -> validate -> plan -> revisión PR -> apply dev -> apply prod (aprobación)
-name: serverless-diario
+# ------------------------------------------------------------------------------
+# Pipeline del diario de alimentos (pipeline-as-code).
+#
+#   build ──┐
+#           ├─> plan ──> desplegar (canary) ──> carga (opcional)
+#   seguridad┘
+#
+#   build      Build reproducible (.NET con dependencias bloqueadas), pruebas, escaneo
+#              de dependencias vulnerables y verificación de reproducibilidad.
+#   seguridad  Secretos en el repositorio (gitleaks) y políticas como código (Checkov:
+#              políticas propias bloqueantes + catálogo completo como reporte).
+#   plan       terraform fmt/validate/plan con un rol de SOLO LECTURA (OIDC).
+#   desplegar  Solo en master o manual, en el ambiente "dev" de GitHub: apply del plan
+#              revisado, validación de mínimo privilegio con IAM Access Analyzer y
+#              despliegue canary con CodeDeploy (10 % → 100 %, rollback por alarmas).
+#   carga      Manual: prueba de carga con k6 (p95/p99) contra la API desplegada.
+#
+# Sin claves de AWS en GitHub: cada job obtiene credenciales temporales por OIDC.
+# ------------------------------------------------------------------------------
+name: pipeline-diario
 
 on:
-  pull_request:
-    paths: ["src/**", "tests/**", "infra/**"]
   push:
-    branches: [main]
+    branches: [master, entrega-final]
+    paths-ignore: ["**.md", "docs/**", "evidencias/**", "**.docx", "**.pdf"]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      prueba_carga:
+        description: "Ejecutar la prueba de carga (k6) después del despliegue"
+        type: boolean
+        default: false
 
 permissions:
-  id-token: write       # federación OIDC con AWS (sin claves de larga duración)
   contents: read
-  pull-requests: write
+
+# Nunca dos despliegues a la vez sobre el mismo estado.
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  TF_DIR: infra/environments/evidencia
+  TF_VERSION: "1.17.2"
+  # Identificadores (no secretos) creados por infra/bootstrap.
+  ROL_PLAN: arn:aws:iam::346430705282:role/nutrivia-dev-gha-plan
+  ROL_DEPLOY: arn:aws:iam::346430705282:role/nutrivia-dev-gha-deploy
+  BUCKET_ESTADO: nutrivia-tfstate-346430705282
+  LIMITE_PERMISOS: arn:aws:iam::346430705282:policy/nutrivia-dev-limite-permisos
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    name: Build reproducible y pruebas
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
+
+      - name: Escaneo de dependencias vulnerables (NuGet, incluye transitivas)
+        run: |
+          dotnet restore NutriVia.Serverless.slnx
+          dotnet list NutriVia.Serverless.slnx package --vulnerable --include-transitive | tee vulnerables.txt
+          if grep -q "has the following vulnerable packages" vulnerables.txt; then
+            echo "::error::Hay dependencias con vulnerabilidades conocidas"; exit 1
+          fi
+          echo "### Dependencias: sin vulnerabilidades conocidas" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Compilar, probar y empaquetar
         run: ./build.sh
-      - name: Publicar resultados de pruebas
+
+      - name: Verificar reproducibilidad (segundo build del mismo commit)
+        run: |
+          dotnet publish src/NutriVia.Diario.Funciones/NutriVia.Diario.Funciones.csproj \
+            -c Release -r linux-arm64 --self-contained false -o "$RUNNER_TEMP/publicar2"
+          mkdir -p "$RUNNER_TEMP/repro"
+          ./empaquetar.sh "$RUNNER_TEMP/publicar2" "$RUNNER_TEMP/repro/nutrivia-diario.zip"
+          a=$(cut -d' ' -f1 artefactos/nutrivia-diario.zip.sha256)
+          b=$(cut -d' ' -f1 "$RUNNER_TEMP/repro/nutrivia-diario.zip.sha256")
+          {
+            echo "### Paquete Lambda"
+            echo "| Build | SHA-256 |"; echo "|---|---|"
+            echo "| 1 | \`$a\` |"; echo "| 2 | \`$b\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$a" == "$b" ]]; then echo "Reproducible: ambos builds producen el mismo SHA-256"
+          else echo "::error::El build no es reproducible"; exit 1; fi
+
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
           name: pruebas
           path: artefactos/pruebas
-      - name: Publicar paquete Lambda
-        uses: actions/upload-artifact@v4
+
+      - uses: actions/upload-artifact@v4
         with:
           name: paquete-lambda
-          path: artefactos/nutrivia-diario.zip
+          path: |
+            artefactos/nutrivia-diario.zip
+            artefactos/nutrivia-diario.zip.sha256
 
-  # Las etapas validate/plan/apply son las del workflow terraform.yml de la Entrega 1;
-  # solo se agrega la descarga del paquete antes de "terraform plan".
-  plan-dev:
-    needs: build
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: infra/environments/dev
+  seguridad:
+    name: Seguridad (secretos y políticas como código)
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Secretos en el código y en el historial (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar Checkov
+        run: pip install --quiet "checkov>=3.2,<4"
+
+      - name: Políticas propias (bloqueante)
+        run: |
+          checkov -d infra/environments/evidencia -d infra/bootstrap --framework terraform \
+            --external-checks-dir politicas/checkov --check CKV2_NUTRI_1,CKV2_NUTRI_2,CKV2_NUTRI_3,CKV2_NUTRI_4,CKV2_NUTRI_5,CKV2_NUTRI_6,CKV2_NUTRI_7 \
+            --compact | tee politicas-propias.txt
+
+      - name: Catálogo completo de Checkov (reporte, no bloqueante)
+        run: |
+          mkdir -p reportes
+          checkov -d infra/environments/evidencia -d infra/bootstrap --framework terraform \
+            --soft-fail --compact -o cli -o sarif --output-file-path console,reportes | tee reportes/checkov.txt
+          echo "### Checkov (catálogo completo)" >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^(Passed|Failed) checks|Passed checks:" reportes/checkov.txt | head -5 >> "$GITHUB_STEP_SUMMARY" || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reportes-seguridad
+          path: |
+            politicas-propias.txt
+            reportes/
+
+  plan:
+    name: Terraform plan (rol de solo lectura)
+    needs: [build, seguridad]
+    runs-on: ubuntu-24.04
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           name: paquete-lambda
           path: artefactos
+
       - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.PLAN_ROLE_DEV }}   # rol de solo lectura
-          aws-region: us-east-1
-      - run: terraform init -input=false
-      - run: terraform validate
-      - run: terraform plan -input=false -out=tfplan -var="diario_lambda_package=${{ github.workspace }}/artefactos/nutrivia-diario.zip"
+          role-to-assume: ${{ env.ROL_PLAN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Formato
+        run: terraform fmt -check -recursive infra
+
+      - name: Init y validate
+        working-directory: ${{ env.TF_DIR }}
+        run: |
+          terraform init -input=false -backend-config="bucket=$BUCKET_ESTADO"
+          terraform validate
+
+      - name: Plan
+        working-directory: ${{ env.TF_DIR }}
+        run: |
+          terraform plan -input=false -lock-timeout=5m -var use_reserved_concurrency=false -out=tfplan
+          terraform show -no-color tfplan > plan.txt
+          { echo "### Terraform plan"; echo '```'; grep -E "^Plan:|No changes" plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          retention-days: 1
+          path: |
+            ${{ env.TF_DIR }}/tfplan
+            ${{ env.TF_DIR }}/plan.txt
+            infra/modules/serverless-diario/hook/prueba_humo.zip
+
+  desplegar:
+    name: Desplegar en dev (canary)
+    needs: plan
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
+    runs-on: ubuntu-24.04
+    environment: dev
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: paquete-lambda
+          path: artefactos
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: infra
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROL_DEPLOY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Apply del plan revisado
+        working-directory: ${{ env.TF_DIR }}
+        run: |
+          terraform init -input=false -backend-config="bucket=$BUCKET_ESTADO"
+          terraform apply -input=false -lock-timeout=5m tfplan
+          terraform output -json > "$RUNNER_TEMP/salidas.json"
+
+      - name: Validar mínimo privilegio (IAM Access Analyzer)
+        run: |
+          pip install --quiet boto3
+          python pipeline/validar_minimo_privilegio.py nutrivia-dev- "$LIMITE_PERMISOS"
+
+      - name: Despliegue canary con tráfico sintético
+        run: |
+          python pipeline/trafico_canary.py nutrivia-dev-consultar "$RUNNER_TEMP/parar" 1200 > "$RUNNER_TEMP/trafico.txt" 2>&1 &
+          trafico=$!
+          set +e
+          ./pipeline/canary.sh "$RUNNER_TEMP/salidas.json" | tee "$RUNNER_TEMP/canary.txt"
+          resultado=${PIPESTATUS[0]}
+          set -e
+          touch "$RUNNER_TEMP/parar"; wait $trafico || true
+          cat "$RUNNER_TEMP/trafico.txt"
+          { echo "### Despliegue canary"; echo '```'; cat "$RUNNER_TEMP/canary.txt"; echo; cat "$RUNNER_TEMP/trafico.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $resultado
+
+  carga:
+    name: Prueba de carga (k6)
+    needs: desplegar
+    if: github.event_name == 'workflow_dispatch' && inputs.prueba_carga
+    runs-on: ubuntu-24.04
+    environment: dev
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROL_DEPLOY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Leer salidas del ambiente
+        id: salidas
+        working-directory: ${{ env.TF_DIR }}
+        run: |
+          terraform init -input=false -backend-config="bucket=$BUCKET_ESTADO" >/dev/null
+          echo "api=$(terraform output -raw API_URL)" >> "$GITHUB_OUTPUT"
+          echo "pool=$(terraform output -raw USER_POOL_ID)" >> "$GITHUB_OUTPUT"
+          echo "cliente=$(terraform output -raw CLIENT_ID)" >> "$GITHUB_OUTPUT"
+
+      - name: Paciente sintético efímero
+        run: ./pipeline/usuario_sintetico.sh crear "${{ steps.salidas.outputs.pool }}" "${{ steps.salidas.outputs.cliente }}" "carga-${{ github.run_id }}@example.com"
+
+      - uses: grafana/setup-k6-action@v1
+
+      - name: Carga (rampa de 5 a 36 peticiones/s)
+        run: |
+          k6 run -e API_URL="${{ steps.salidas.outputs.api }}" -e TOKEN="$(cat "$RUNNER_TEMP/token-carga")" \
+            --summary-export resumen-carga.json pipeline/carga.js | tee resumen-carga.txt
+
+      - name: Borrar paciente sintético
+        if: always()
+        run: ./pipeline/usuario_sintetico.sh borrar "${{ steps.salidas.outputs.pool }}" "carga-${{ github.run_id }}@example.com"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultados-carga
+          path: |
+            resumen-carga.json
+            resumen-carga.txt

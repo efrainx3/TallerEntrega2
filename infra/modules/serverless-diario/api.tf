@@ -211,8 +211,9 @@ resource "aws_api_gateway_method_settings" "fotos" {
 
 # Rol regional que API Gateway necesita para escribir en CloudWatch Logs.
 resource "aws_iam_role" "apigw_logs" {
-  count = var.manage_apigw_account_role ? 1 : 0
-  name  = "${var.name}-apigw-logs"
+  count                = var.manage_apigw_account_role ? 1 : 0
+  name                 = "${var.name}-apigw-logs"
+  permissions_boundary = var.permissions_boundary_arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{

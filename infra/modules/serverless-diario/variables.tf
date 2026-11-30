@@ -140,3 +140,22 @@ variable "nutrition_api_secret_arn" {
   type        = string
   default     = ""
 }
+
+# ---------------------------------------------------------------- Despliegue
+
+variable "deployment_config" {
+  description = "Configuración de CodeDeploy para mover el tráfico del alias (canary por defecto)"
+  type        = string
+  default     = "CodeDeployDefault.LambdaCanary10Percent5Minutes"
+
+  validation {
+    condition     = can(regex("^CodeDeployDefault[.]Lambda(Canary|Linear|AllAtOnce)", var.deployment_config))
+    error_message = "Debe ser una configuración de CodeDeploy para Lambda (Canary, Linear o AllAtOnce)."
+  }
+}
+
+variable "permissions_boundary_arn" {
+  description = "Límite de permisos que llevan todos los roles del módulo. El rol del pipeline solo puede crear roles con este límite."
+  type        = string
+  default     = null
+}

@@ -1,0 +1,81 @@
+# Políticas propias del proyecto (Checkov, formato YAML). Son BLOQUEANTES en el pipeline.
+---
+metadata:
+  id: "CKV2_NUTRI_1"
+  name: "La tabla DynamoDB debe tener recuperación a un punto en el tiempo (PITR)"
+  category: "BACKUP_AND_RECOVERY"
+definition:
+  cond_type: "attribute"
+  resource_types: ["aws_dynamodb_table"]
+  attribute: "point_in_time_recovery.enabled"
+  operator: "equals"
+  value: true
+---
+metadata:
+  id: "CKV2_NUTRI_2"
+  name: "Toda función Lambda debe tener trazas X-Ray activas"
+  category: "LOGGING"
+definition:
+  cond_type: "attribute"
+  resource_types: ["aws_lambda_function"]
+  attribute: "tracing_config.mode"
+  operator: "equals"
+  value: "Active"
+---
+metadata:
+  id: "CKV2_NUTRI_3"
+  name: "Las colas SQS deben estar cifradas"
+  category: "ENCRYPTION"
+definition:
+  or:
+    - cond_type: "attribute"
+      resource_types: ["aws_sqs_queue"]
+      attribute: "sqs_managed_sse_enabled"
+      operator: "equals"
+      value: true
+    - cond_type: "attribute"
+      resource_types: ["aws_sqs_queue"]
+      attribute: "kms_master_key_id"
+      operator: "exists"
+---
+metadata:
+  id: "CKV2_NUTRI_4"
+  name: "Todo rol IAM de la carga de trabajo debe llevar límite de permisos"
+  category: "IAM"
+definition:
+  cond_type: "attribute"
+  resource_types: ["aws_iam_role"]
+  attribute: "permissions_boundary"
+  operator: "exists"
+---
+metadata:
+  id: "CKV2_NUTRI_5"
+  name: "Los grupos de logs deben tener retención definida"
+  category: "LOGGING"
+definition:
+  cond_type: "attribute"
+  resource_types: ["aws_cloudwatch_log_group"]
+  attribute: "retention_in_days"
+  operator: "exists"
+---
+metadata:
+  id: "CKV2_NUTRI_6"
+  name: "Los métodos de API Gateway deben exigir autorización"
+  category: "IAM"
+definition:
+  cond_type: "attribute"
+  resource_types: ["aws_api_gateway_method"]
+  attribute: "authorization"
+  operator: "not_equals"
+  value: "NONE"
+---
+metadata:
+  id: "CKV2_NUTRI_7"
+  name: "Los grupos de CodeDeploy deben revertir automáticamente ante alarmas"
+  category: "GENERAL_SECURITY"
+definition:
+  cond_type: "attribute"
+  resource_types: ["aws_codedeploy_deployment_group"]
+  attribute: "auto_rollback_configuration.events"
+  operator: "contains"
+  value: "DEPLOYMENT_STOP_ON_ALARM"

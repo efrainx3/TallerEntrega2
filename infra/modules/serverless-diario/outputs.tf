@@ -28,3 +28,17 @@ output "funciones" {
   description = "Nombres de las funciones Lambda"
   value       = { for k, f in aws_lambda_function.fn : k => f.function_name }
 }
+
+output "versiones" {
+  description = "Última versión publicada de cada función (destino del despliegue canary)"
+  value       = { for k, f in aws_lambda_function.fn : f.function_name => f.version }
+}
+
+output "codedeploy" {
+  description = "Aplicación, grupos de despliegue y hook que usa el pipeline para el canary"
+  value = {
+    aplicacion = aws_codedeploy_app.diario.name
+    grupos     = { for k, g in aws_codedeploy_deployment_group.fn : aws_lambda_function.fn[k].function_name => g.deployment_group_name }
+    hook       = aws_lambda_function.hook.function_name
+  }
+}

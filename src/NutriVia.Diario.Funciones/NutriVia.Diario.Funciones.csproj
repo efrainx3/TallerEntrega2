@@ -23,6 +23,8 @@
     <PublishReadyToRun>true</PublishReadyToRun>
     <!-- Bloquea las versiones resueltas en packages.lock.json (reproducibilidad del build). -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- El lock file incluye el grafo de linux-arm64 para que el publish no resuelva nada nuevo. -->
+    <RuntimeIdentifiers>linux-arm64</RuntimeIdentifiers>
   </PropertyGroup>
 
   <ItemGroup>

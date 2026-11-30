@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 # Compila, prueba y empaqueta las funciones Lambda.
-# Resultado: artefactos/nutrivia-diario.zip (lo consume Terraform) y artefactos/pruebas/*.trx
+# Resultado: artefactos/nutrivia-diario.zip (lo consume Terraform), su SHA-256 y
+# artefactos/pruebas/*.trx
+#
+# Build reproducible: dependencias bloqueadas (packages.lock.json, modo estricto en CI),
+# compilación determinista (Directory.Build.props) y .zip con orden y fechas fijas, de
+# modo que el mismo commit produce el mismo paquete byte a byte.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 rm -rf artefactos && mkdir -p artefactos
 
-echo "==> Restaurando con archivo de bloqueo (reproducible)"
+echo "==> Restaurando con archivo de bloqueo (en CI falla si algo no coincide)"
 dotnet restore NutriVia.Serverless.slnx
 
 echo "==> Pruebas unitarias"
@@ -18,12 +23,4 @@ echo "==> Publicación para Lambda (dotnet10, arm64, ReadyToRun)"
 dotnet publish src/NutriVia.Diario.Funciones/NutriVia.Diario.Funciones.csproj \
   -c Release -r linux-arm64 --self-contained false -o artefactos/publicar
 
-echo "==> Empaquetado"
-if command -v zip >/dev/null 2>&1; then
-  (cd artefactos/publicar && zip -qr ../nutrivia-diario.zip .)
-else
-  # Windows (Git Bash) no trae zip: el bsdtar de Windows genera el .zip con -a.
-  # Ruta explícita: el tar.exe de Git Bash es GNU tar, que ignora -a y crea un .tar.
-  (cd artefactos/publicar && "${SYSTEMROOT:-C:/Windows}/System32/tar.exe" -a -c -f ../nutrivia-diario.zip *)
-fi
-ls -lh artefactos/nutrivia-diario.zip
+./empaquetar.sh artefactos/publicar artefactos/nutrivia-diario.zip

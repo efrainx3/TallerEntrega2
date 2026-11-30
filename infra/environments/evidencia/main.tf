@@ -19,7 +19,15 @@ terraform {
       version = "~> 6.0"
     }
   }
-  # Estado local para el ejercicio. En un equipo real: backend "s3" con use_lockfile (Entrega 1, §3.6).
+  # Estado remoto en S3 con bloqueo nativo (use_lockfile): el pipeline y las personas
+  # comparten el mismo estado. El bucket se pasa en "terraform init -backend-config"
+  # (lo crea infra/bootstrap).
+  backend "s3" {
+    key          = "nutrivia/dev/serverless-diario.tfstate"
+    region       = "us-east-1"
+    encrypt      = true
+    use_lockfile = true
+  }
 }
 
 variable "region" {
@@ -188,6 +196,9 @@ module "diario" {
   processor_max_concurrency = 4
   log_retention_days        = 7
   use_reserved_concurrency  = var.use_reserved_concurrency
+
+  # Todos los roles del módulo llevan el límite que crea infra/bootstrap.
+  permissions_boundary_arn = "arn:aws:iam::${data.aws_caller_identity.actual.account_id}:policy/nutrivia-dev-limite-permisos"
 }
 
 # ---------------------------------------------------------------- Salidas para el script de evidencias
@@ -221,4 +232,12 @@ output "FN_PROCESAR" {
 
 output "COLA_TRABAJOS_URL" {
   value = aws_sqs_queue.trabajos.url
+}
+
+output "VERSIONES" {
+  value = module.diario.versiones
+}
+
+output "CODEDEPLOY" {
+  value = module.diario.codedeploy
 }
