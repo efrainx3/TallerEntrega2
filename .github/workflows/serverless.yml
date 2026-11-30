@@ -262,7 +262,8 @@ jobs:
   carga:
     name: Prueba de carga (k6)
     needs: desplegar
-    if: github.event_name == 'workflow_dispatch' && inputs.prueba_carga
+    # Manual (workflow_dispatch) o en un push a master cuyo mensaje incluya [carga].
+    if: (github.event_name == 'workflow_dispatch' && inputs.prueba_carga) || (github.event_name == 'push' && github.ref == 'refs/heads/master' && contains(github.event.head_commit.message, '[carga]'))
     runs-on: ubuntu-24.04
     environment: dev
     permissions:

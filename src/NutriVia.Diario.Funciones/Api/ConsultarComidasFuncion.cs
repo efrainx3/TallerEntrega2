@@ -46,10 +46,6 @@ public sealed class ConsultarComidasFuncion
         var hoy = HoraColombia.FechaLocal(_reloj());
         string? fecha = null;
         request.QueryStringParameters?.TryGetValue("fecha", out fecha);
-        // Nueva: acepta también fechas compactas (yyyyMMdd) que envían clientes antiguos.
-        if (fecha is not null)
-            fecha = DateOnly.ParseExact(fecha, "yyyyMMdd", CultureInfo.InvariantCulture)
-                            .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         fecha ??= hoy;
 
         if (!DateOnly.TryParseExact(fecha, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dia)
