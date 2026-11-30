@@ -43,6 +43,9 @@ public sealed class RegistrarComidaFuncion
     [Metrics(CaptureColdStart = true)]
     public async Task<APIGatewayProxyResponse> ManejarAsync(APIGatewayProxyRequest request, ILambdaContext context)
     {
+        // Versión publicada que atiende la invocación: durante un canary permite comparar
+        // en Logs Insights la versión nueva con la vigente.
+        Logger.AppendKey("versionFuncion", context.FunctionVersion ?? "local");
         // Margen de 500 ms antes del timeout para responder con un error controlado.
         using var cts = new CancellationTokenSource(context.RemainingTime - TimeSpan.FromMilliseconds(500));
 

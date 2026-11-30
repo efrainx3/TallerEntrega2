@@ -49,6 +49,9 @@ public sealed class GenerarUrlFotoFuncion
     [Metrics(CaptureColdStart = true)]
     public async Task<APIGatewayProxyResponse> ManejarAsync(APIGatewayProxyRequest request, ILambdaContext context)
     {
+        // Versión publicada que atiende la invocación: durante un canary permite comparar
+        // en Logs Insights la versión nueva con la vigente.
+        Logger.AppendKey("versionFuncion", context.FunctionVersion ?? "local");
         var usuario = UsuarioAutenticado.Desde(request);
         if (usuario is null) return Http.Problema(401, "Identidad no disponible.");
         if (!usuario.EsPaciente) return Http.Problema(403, "Solo un paciente puede subir fotos de comidas.");

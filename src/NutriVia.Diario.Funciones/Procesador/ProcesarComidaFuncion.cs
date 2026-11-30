@@ -63,6 +63,9 @@ public sealed class ProcesarComidaFuncion
     [Metrics(CaptureColdStart = true)]
     public async Task<SQSBatchResponse> ManejarAsync(SQSEvent evento, ILambdaContext context)
     {
+        // Versión publicada que atiende la invocación: durante un canary permite comparar
+        // en Logs Insights la versión nueva con la vigente.
+        Logger.AppendKey("versionFuncion", context.FunctionVersion ?? "local");
         using var cts = new CancellationTokenSource(context.RemainingTime - TimeSpan.FromSeconds(2));
         var fallidos = new List<SQSBatchResponse.BatchItemFailure>();
 

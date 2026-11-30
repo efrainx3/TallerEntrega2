@@ -33,6 +33,9 @@ public sealed class ConsultarComidasFuncion
     [Metrics(CaptureColdStart = true)]
     public async Task<APIGatewayProxyResponse> ManejarAsync(APIGatewayProxyRequest request, ILambdaContext context)
     {
+        // Versión publicada que atiende la invocación: durante un canary permite comparar
+        // en Logs Insights la versión nueva con la vigente.
+        Logger.AppendKey("versionFuncion", context.FunctionVersion ?? "local");
         using var cts = new CancellationTokenSource(context.RemainingTime - TimeSpan.FromMilliseconds(500));
 
         var usuario = UsuarioAutenticado.Desde(request);
