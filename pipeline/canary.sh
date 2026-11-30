@@ -29,7 +29,7 @@ for funcion in $(jq -r '.VERSIONES.value | keys[]' "$salidas"); do
   }')
   revision=$(jq -cn --arg c "$appspec" '{revisionType: "AppSpecContent", appSpecContent: {content: $c}}')
   id=$(aws deploy create-deployment --application-name "$app" --deployment-group-name "$grupo" \
-        --revision "$revision" --description "commit ${GITHUB_SHA:-local}: v$actual -> v$destino" \
+        --revision "$revision" --description "funcion=$funcion vigente=$actual destino=$destino commit=${GITHUB_SHA:-local}" \
         --query deploymentId --output text)
   echo "> $funcion: canary v$actual -> v$destino ($id)"
   despliegues[$funcion]=$id

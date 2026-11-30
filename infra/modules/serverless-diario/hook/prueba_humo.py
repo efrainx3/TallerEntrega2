@@ -53,11 +53,15 @@ CASOS = {
 
 
 def _objetivo(deployment_id):
-    """Función y versión destino, leídas del AppSpec del propio despliegue."""
+    """Función y versión destino del despliegue.
+
+    GetDeployment no devuelve el contenido del AppSpec (solo su hash), así que el
+    pipeline las escribe en la descripción con un formato fijo:
+    "funcion=<nombre> vigente=<n> destino=<n> commit=<sha>".
+    """
     info = codedeploy.get_deployment(deploymentId=deployment_id)["deploymentInfo"]
-    appspec = json.loads(info["revision"]["appSpecContent"]["content"])
-    propiedades = next(iter(appspec["Resources"][0].values()))["Properties"]
-    return propiedades["Name"], propiedades["TargetVersion"]
+    campos = dict(par.split("=", 1) for par in info.get("description", "").split() if "=" in par)
+    return campos["funcion"], campos["destino"]
 
 
 def _probar(funcion, version):
