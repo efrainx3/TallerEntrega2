@@ -12,7 +12,7 @@ namespace NutriVia.Diario.Funciones.Api;
 
 /// <summary>
 /// POST /v1/comidas/fotos — entrega una URL prefirmada para subir la foto de la comida
-/// DIRECTAMENTE al bucket de documentos de la Entrega 1 (cifrado con KMS).
+/// DIRECTAMENTE al bucket de documentos de la infraestructura base (cifrado con KMS).
 ///
 /// Por qué así: la imagen no pasa por API Gateway ni por Lambda (límites de 10 MB y 6 MB
 /// de carga útil, y costo por GB-s). La URL:

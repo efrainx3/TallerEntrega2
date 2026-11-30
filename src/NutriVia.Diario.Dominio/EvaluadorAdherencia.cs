@@ -1,6 +1,6 @@
 namespace NutriVia.Diario.Dominio;
 
-/// <summary>Meta diaria vigente del plan del paciente (la mantiene la API clínica de la Entrega 1).</summary>
+/// <summary>Meta diaria vigente del plan del paciente (la mantiene la API clínica de la infraestructura base).</summary>
 public sealed record MetaDiaria(decimal KcalDiaria, decimal ToleranciaPorcentaje);
 
 public sealed record ResultadoAdherencia(bool SuperaMeta, decimal PorcentajeSobreMeta);

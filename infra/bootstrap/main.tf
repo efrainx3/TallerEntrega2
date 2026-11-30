@@ -28,9 +28,12 @@ variable "region" {
 }
 
 variable "repositorio" {
-  description = "Repositorio de GitHub (propietario/nombre) autorizado a asumir los roles"
+  # GitHub emite el claim "sub" con los identificadores inmutables del propietario y del
+  # repositorio (propietario@id/nombre@id): si el repositorio se renombra o se borra y
+  # alguien crea otro con el mismo nombre, ese otro NO puede asumir los roles.
+  description = "Repositorio de GitHub autorizado, tal como aparece en el claim sub (propietario@id/nombre@id)"
   type        = string
-  default     = "efrainx3/TallerEntrega2"
+  default     = "efrainx3@15133372/TallerEntrega2@1475716547"
 }
 
 variable "crear_proveedor_oidc" {

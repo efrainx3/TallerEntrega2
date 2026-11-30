@@ -1,8 +1,8 @@
 # ------------------------------------------------------------------------------
 # Ambiente independiente "evidencia" (dev).
-# Crea los recursos mínimos que en la Entrega 1 aportan sus módulos (llave KMS,
+# Crea los recursos mínimos que en la infraestructura base aportan sus módulos (llave KMS,
 # bucket de documentos, Cognito, cola de trabajos y tema de alarmas) y despliega
-# encima el módulo serverless-diario. Úsalo si la Entrega 1 no está desplegada.
+# encima el módulo serverless-diario. Úsalo si la infraestructura base no está desplegada.
 #
 #   cd infra/environments/evidencia
 #   terraform init
@@ -102,7 +102,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "documentos" {
   }
 }
 
-# Cola que en la Entrega 1 consume el worker ECS. Aquí sirve para comprobar que llegan las alertas.
+# Cola que en la infraestructura base consume el worker ECS. Aquí sirve para comprobar que llegan las alertas.
 resource "aws_sqs_queue" "trabajos" {
   name                    = "${local.name}-trabajos"
   sqs_managed_sse_enabled = true
@@ -174,7 +174,7 @@ resource "aws_sns_topic_subscription" "correo" {
   endpoint  = var.alarm_email
 }
 
-# ---------------------------------------------------------------- Flujo serverless (Entrega 2)
+# ---------------------------------------------------------------- Flujo serverless
 module "diario" {
   source = "../../modules/serverless-diario"
 

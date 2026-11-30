@@ -30,7 +30,7 @@ resource "aws_dynamodb_table" "diario" {
   stream_enabled   = true
   stream_view_type = "NEW_IMAGE"
 
-  # Datos de salud: cifrado con la MISMA llave de datos de la Entrega 1.
+  # Datos de salud: cifrado con la MISMA llave de datos de la infraestructura base.
   server_side_encryption {
     enabled     = true
     kms_key_arn = var.data_kms_key_arn

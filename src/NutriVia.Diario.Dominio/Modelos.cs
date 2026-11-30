@@ -47,7 +47,7 @@ public sealed record EventoComidaRegistrada(
     string ComidaId,
     string Fecha);
 
-/// <summary>Evento de integración hacia el worker de notificaciones de la Entrega 1.</summary>
+/// <summary>Evento de integración hacia el worker de notificaciones de la infraestructura base.</summary>
 public sealed record EventoAlertaAdherencia(
     string EventoId,
     string PacienteId,

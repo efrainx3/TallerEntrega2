@@ -3,7 +3,7 @@
 #
 #   DynamoDB Stream --(Pipe: filtra INSERT de COMIDA y transforma)--> SQS comidas
 #   Lambda procesar --(PutEvents AlertaAdherencia)--> bus nutrivia-<env>-eventos
-#   Regla del bus --> cola de trabajos EXISTENTE de la Entrega 1 (worker ECS)
+#   Regla del bus --> cola de trabajos EXISTENTE de la infraestructura base (worker ECS)
 # ------------------------------------------------------------------------------
 
 resource "aws_pipes_pipe" "comida_registrada" {
@@ -74,7 +74,7 @@ resource "aws_cloudwatch_event_rule" "alerta_adherencia" {
   })
 }
 
-# Integración real con la Entrega 1: la alerta llega a la cola que ya consume el worker ECS.
+# Integración real con la infraestructura base: la alerta llega a la cola que ya consume el worker ECS.
 resource "aws_cloudwatch_event_target" "alerta_a_cola_trabajos" {
   rule           = aws_cloudwatch_event_rule.alerta_adherencia.name
   event_bus_name = aws_cloudwatch_event_bus.eventos.name
@@ -93,7 +93,7 @@ resource "aws_cloudwatch_event_target" "alerta_a_cola_trabajos" {
   }
 }
 
-# La cola de trabajos de la Entrega 1 no tenía política de recurso; se agrega una que
+# La cola de trabajos de la infraestructura base no tenía política de recurso; se agrega una que
 # permite escribir SOLO a esta regla (condición aws:SourceArn).
 resource "aws_sqs_queue_policy" "jobs_desde_eventbridge" {
   queue_url = var.jobs_queue_url

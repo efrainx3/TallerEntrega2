@@ -1,5 +1,5 @@
 # Módulo serverless-diario: flujo serverless y orientado a eventos del diario de alimentos.
-# Se integra a la infraestructura de la Entrega 1 recibiendo, por variables, los
+# Se integra a la infraestructura de la infraestructura base recibiendo, por variables, los
 # recursos que ya existen allí (llave KMS de datos, bucket de documentos, Cognito,
 # cola de trabajos del worker ECS y tema SNS de alarmas).
 
@@ -23,15 +23,15 @@ variable "lambda_package_path" {
   type        = string
 }
 
-# ---------------------------------------------------------------- Integración con la Entrega 1
+# ---------------------------------------------------------------- Integración con la infraestructura base
 
 variable "data_kms_key_arn" {
-  description = "Llave KMS de datos (módulo security de la Entrega 1)"
+  description = "Llave KMS de datos (módulo security de la infraestructura base)"
   type        = string
 }
 
 variable "documents_bucket_name" {
-  description = "Bucket de documentos (módulo storage de la Entrega 1)"
+  description = "Bucket de documentos (módulo storage de la infraestructura base)"
   type        = string
 }
 
@@ -41,12 +41,12 @@ variable "documents_bucket_arn" {
 }
 
 variable "cognito_user_pool_arn" {
-  description = "User pool de Cognito (módulo identity de la Entrega 1)"
+  description = "User pool de Cognito (módulo identity de la infraestructura base)"
   type        = string
 }
 
 variable "jobs_queue_arn" {
-  description = "Cola SQS de trabajos que consume el worker ECS (Entrega 1)"
+  description = "Cola SQS de trabajos que consume el worker ECS (infraestructura base)"
   type        = string
 }
 
@@ -56,7 +56,7 @@ variable "jobs_queue_url" {
 }
 
 variable "alarm_topic_arn" {
-  description = "Tema SNS al que llegan las alarmas (módulo observability de la Entrega 1)"
+  description = "Tema SNS al que llegan las alarmas (módulo observability de la infraestructura base)"
   type        = string
 }
 

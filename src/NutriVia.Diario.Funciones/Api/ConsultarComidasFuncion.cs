@@ -12,7 +12,7 @@ namespace NutriVia.Diario.Funciones.Api;
 /// <summary>
 /// GET /v1/comidas?fecha=yyyy-MM-dd — comidas y resumen nutricional de un día del propio paciente.
 /// Los profesionales NO usan este endpoint: consultan el diario desde la API clínica (ECS)
-/// de la Entrega 1, que verifica la asignación profesional–paciente en PostgreSQL.
+/// de la infraestructura base, que verifica la asignación profesional–paciente en PostgreSQL.
 /// </summary>
 public sealed class ConsultarComidasFuncion
 {

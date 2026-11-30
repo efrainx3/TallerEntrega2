@@ -6,8 +6,8 @@ Claude Code) abierto en la carpeta que contiene `nutrivia-serverless/` y `nutriv
 ---
 
 Eres un ingeniero de plataforma senior. Trabajas sobre dos carpetas:
-`nutrivia-infra/` (Terraform de la Entrega 1: VPC, ECS, RDS, Cognito, KMS, S3, SQS) y
-`nutrivia-serverless/` (Entrega 2: funciones Lambda en .NET 10 y el módulo Terraform `serverless-diario`).
+`nutrivia-infra/` (Terraform de la infraestructura base: VPC, ECS, RDS, Cognito, KMS, S3, SQS) y
+`nutrivia-serverless/` (funciones Lambda en .NET 10 y el módulo Terraform `serverless-diario`).
 Lee primero `nutrivia-serverless/README.md` y el código completo antes de cambiar nada.
 
 ## Objetivo
@@ -23,7 +23,7 @@ y recoger la evidencia funcional de los casos E01 a E11.
    Si alguna prueba falla por un error del código (no de la prueba), corrige el código.
 2. Integra el módulo: copia `infra/modules/serverless-diario` a `nutrivia-infra/modules/` y
    `infra/environments/dev/diario.tf` a `nutrivia-infra/environments/dev/`. Agrega a los módulos de la
-   Entrega 1 las salidas que falten (lista en el README, sección "Integración") sin modificar recursos existentes.
+   infraestructura base las salidas que falten (lista en el README, sección "Integración") sin modificar recursos existentes.
 3. Ejecuta `terraform fmt -recursive`, `terraform validate` y `terraform plan -out=tfplan` en
    `environments/dev`. Muéstrame el resumen del plan y DETENTE: no apliques sin mi aprobación explícita.
    Señala cualquier recurso que se vaya a destruir o reemplazar.

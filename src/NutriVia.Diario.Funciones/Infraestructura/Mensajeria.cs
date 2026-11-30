@@ -10,7 +10,7 @@ namespace NutriVia.Diario.Funciones.Infraestructura;
 
 /// <summary>
 /// Publica eventos de integración en el bus personalizado de EventBridge.
-/// Una regla del bus los entrega a la cola de trabajos EXISTENTE de la Entrega 1,
+/// Una regla del bus los entrega a la cola de trabajos EXISTENTE de la infraestructura base,
 /// donde el worker de ECS envía la notificación al nutricionista.
 /// </summary>
 public sealed class PublicadorEventos(IAmazonEventBridge eventBridge, string bus)

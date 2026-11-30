@@ -1,6 +1,6 @@
 # ------------------------------------------------------------------------------
 # Observabilidad: alarmas sobre los SLI, tablero y consultas guardadas.
-# Todas las alarmas notifican al tema SNS de la Entrega 1.
+# Todas las alarmas notifican al tema SNS de la infraestructura base.
 # ------------------------------------------------------------------------------
 
 locals {

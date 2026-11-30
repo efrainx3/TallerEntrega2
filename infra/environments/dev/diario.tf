@@ -1,5 +1,5 @@
 # ------------------------------------------------------------------------------
-# Archivo que se AGREGA a environments/dev del repositorio nutrivia-infra (Entrega 1).
+# Archivo que se AGREGA a environments/dev del repositorio nutrivia-infra (infraestructura base).
 # La integración es real: el módulo serverless recibe las salidas de los módulos
 # network, security, storage, identity, compute y observability ya desplegados.
 # Para prod se copia a environments/prod con los valores de la tabla de la sección 6.
@@ -18,7 +18,7 @@ module "diario" {
   environment         = var.environment
   lambda_package_path = var.diario_lambda_package
 
-  # Recursos existentes de la Entrega 1
+  # Recursos existentes de la infraestructura base
   data_kms_key_arn      = module.security.data_kms_key_arn
   documents_bucket_name = module.storage.documents_bucket_name
   documents_bucket_arn  = module.storage.documents_bucket_arn
