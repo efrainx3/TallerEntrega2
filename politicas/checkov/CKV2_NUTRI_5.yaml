@@ -1,0 +1,10 @@
+# Política propia del proyecto (Checkov). Bloqueante en el pipeline.
+metadata:
+  id: "CKV2_NUTRI_5"
+  name: "Los grupos de logs deben tener retención definida"
+  category: "LOGGING"
+definition:
+  cond_type: "attribute"
+  resource_types: ["aws_cloudwatch_log_group"]
+  attribute: "retention_in_days"
+  operator: "exists"

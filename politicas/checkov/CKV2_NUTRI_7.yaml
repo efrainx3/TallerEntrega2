@@ -1,0 +1,11 @@
+# Política propia del proyecto (Checkov). Bloqueante en el pipeline.
+metadata:
+  id: "CKV2_NUTRI_7"
+  name: "Los grupos de CodeDeploy deben revertir automáticamente ante alarmas"
+  category: "GENERAL_SECURITY"
+definition:
+  cond_type: "attribute"
+  resource_types: ["aws_codedeploy_deployment_group"]
+  attribute: "auto_rollback_configuration.events"
+  operator: "contains"
+  value: "DEPLOYMENT_STOP_ON_ALARM"

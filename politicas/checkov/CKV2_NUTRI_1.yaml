@@ -1,0 +1,11 @@
+# Política propia del proyecto (Checkov). Bloqueante en el pipeline.
+metadata:
+  id: "CKV2_NUTRI_1"
+  name: "La tabla DynamoDB debe tener recuperación a un punto en el tiempo (PITR)"
+  category: "BACKUP_AND_RECOVERY"
+definition:
+  cond_type: "attribute"
+  resource_types: ["aws_dynamodb_table"]
+  attribute: "point_in_time_recovery.enabled"
+  operator: "equals"
+  value: true

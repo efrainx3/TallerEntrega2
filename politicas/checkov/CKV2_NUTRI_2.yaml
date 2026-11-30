@@ -1,0 +1,11 @@
+# Política propia del proyecto (Checkov). Bloqueante en el pipeline.
+metadata:
+  id: "CKV2_NUTRI_2"
+  name: "Toda función Lambda debe tener trazas X-Ray activas"
+  category: "LOGGING"
+definition:
+  cond_type: "attribute"
+  resource_types: ["aws_lambda_function"]
+  attribute: "tracing_config.mode"
+  operator: "equals"
+  value: "Active"

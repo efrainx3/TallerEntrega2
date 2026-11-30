@@ -1,0 +1,10 @@
+# Política propia del proyecto (Checkov). Bloqueante en el pipeline.
+metadata:
+  id: "CKV2_NUTRI_4"
+  name: "Todo rol IAM de la carga de trabajo debe llevar límite de permisos"
+  category: "IAM"
+definition:
+  cond_type: "attribute"
+  resource_types: ["aws_iam_role"]
+  attribute: "permissions_boundary"
+  operator: "exists"

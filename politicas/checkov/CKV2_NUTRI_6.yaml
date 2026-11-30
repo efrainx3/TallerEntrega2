@@ -1,0 +1,11 @@
+# Política propia del proyecto (Checkov). Bloqueante en el pipeline.
+metadata:
+  id: "CKV2_NUTRI_6"
+  name: "Los métodos de API Gateway deben exigir autorización"
+  category: "IAM"
+definition:
+  cond_type: "attribute"
+  resource_types: ["aws_api_gateway_method"]
+  attribute: "authorization"
+  operator: "not_equals"
+  value: "NONE"

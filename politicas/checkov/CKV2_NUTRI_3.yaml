@@ -1,0 +1,16 @@
+# Política propia del proyecto (Checkov). Bloqueante en el pipeline.
+metadata:
+  id: "CKV2_NUTRI_3"
+  name: "Las colas SQS deben estar cifradas"
+  category: "ENCRYPTION"
+definition:
+  or:
+    - cond_type: "attribute"
+      resource_types: ["aws_sqs_queue"]
+      attribute: "sqs_managed_sse_enabled"
+      operator: "equals"
+      value: true
+    - cond_type: "attribute"
+      resource_types: ["aws_sqs_queue"]
+      attribute: "kms_master_key_id"
+      operator: "exists"
