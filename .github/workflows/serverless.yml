@@ -35,6 +35,12 @@ on:
 permissions:
   contents: read
 
+# "shell: bash" explícito activa -o pipefail: un comando que falla dentro de un
+# "... | tee archivo" hace fallar el paso (sin esto, tee ocultaría el error).
+defaults:
+  run:
+    shell: bash
+
 # Nunca dos despliegues a la vez sobre el mismo estado.
 concurrency:
   group: pipeline-${{ github.ref }}
@@ -291,19 +297,21 @@ jobs:
           echo "pool=$(terraform output -raw USER_POOL_ID)" >> "$GITHUB_OUTPUT"
           echo "cliente=$(terraform output -raw CLIENT_ID)" >> "$GITHUB_OUTPUT"
 
-      - name: Paciente sintético efímero
-        run: ./pipeline/usuario_sintetico.sh crear "${{ steps.salidas.outputs.pool }}" "${{ steps.salidas.outputs.cliente }}" "carga-${{ github.run_id }}@example.com"
+      - name: Pacientes sintéticos efímeros (10)
+        run: ./pipeline/usuario_sintetico.sh crear "${{ steps.salidas.outputs.pool }}" "${{ steps.salidas.outputs.cliente }}" "carga-${{ github.run_id }}" 10
 
       - uses: grafana/setup-k6-action@v1
 
-      - name: Carga (rampa de 5 a 36 peticiones/s)
+      - name: Carga (hasta 8 peticiones/s, dentro de los límites del WAF)
+        # shell explícito: activa pipefail para que "| tee" no oculte el fallo de los umbrales.
+        shell: bash
         run: |
-          k6 run -e API_URL="${{ steps.salidas.outputs.api }}" -e TOKEN="$(cat "$RUNNER_TEMP/token-carga")" \
+          k6 run -e API_URL="${{ steps.salidas.outputs.api }}" -e TOKENS="$(cat "$RUNNER_TEMP/tokens-carga")" \
             --summary-export resumen-carga.json pipeline/carga.js | tee resumen-carga.txt
 
-      - name: Borrar paciente sintético
+      - name: Borrar pacientes sintéticos
         if: always()
-        run: ./pipeline/usuario_sintetico.sh borrar "${{ steps.salidas.outputs.pool }}" "carga-${{ github.run_id }}@example.com"
+        run: ./pipeline/usuario_sintetico.sh borrar "${{ steps.salidas.outputs.pool }}" "carga-${{ github.run_id }}" 10
 
       - uses: actions/upload-artifact@v4
         if: always()
